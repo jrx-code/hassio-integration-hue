@@ -1,9 +1,0 @@
-{
-  "domain": "hue_bridge_pro",
-  "name": "Hue Bridge Pro",
-  "codeowners": [],
-  "config_flow": true,
-  "documentation": "https://github.com/jiwanus/hassio-integration-hue",
-  "iot_class": "local_polling",
-  "version": "0.1.0"
-}

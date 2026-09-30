@@ -1,0 +1,18 @@
+{
+  "domain": "hue_dynamic_scenes",
+  "name": "Hue Dynamic Scenes",
+  "codeowners": [
+    "@jrx-code"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "file_upload"
+  ],
+  "documentation": "https://github.com/jrx-code/hassio-integration-hue",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/jrx-code/hassio-integration-hue/issues",
+  "requirements": [
+    "colorthief>=0.2.1"
+  ],
+  "version": "1.0.0"
+}

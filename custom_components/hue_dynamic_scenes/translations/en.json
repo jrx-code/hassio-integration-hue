@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hue Dynamic Scenes",
+        "description": "Set up Hue Dynamic Scenes. Scenes are configured via the integration options after setup.",
+        "data": {}
+      }
+    },
+    "abort": {
+      "already_configured": "Hue Dynamic Scenes is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hue Dynamic Scenes",
+        "description": "Manage your dynamic scenes.",
+        "menu_options": {
+          "add_scene_name": "Add new scene",
+          "edit_scene": "Edit existing scene",
+          "delete_scene": "Delete scene"
+        }
+      },
+      "add_scene_name": {
+        "title": "New Scene",
+        "description": "Enter a name and select a room for the scene.",
+        "data": {
+          "scene_name": "Scene name",
+          "area_id": "Room / Zone"
+        }
+      },
+      "add_scene_image": {
+        "title": "Upload Image",
+        "description": "Upload an image to extract color palettes from.",
+        "data": {
+          "image": "Image file"
+        }
+      },
+      "add_scene_palette": {
+        "title": "Select Palette & Speed",
+        "description": "Choose a color palette variant and animation speed.",
+        "data": {
+          "palette": "Palette",
+          "speed": "Speed (seconds per step)"
+        }
+      },
+      "edit_scene": {
+        "title": "Edit Scene",
+        "description": "Select a scene to edit.",
+        "data": {
+          "scene_id": "Scene"
+        }
+      },
+      "edit_scene_settings": {
+        "title": "Edit Scene Settings",
+        "description": "Update palette and speed for the scene.",
+        "data": {
+          "palette": "Palette",
+          "speed": "Speed (seconds per step)"
+        }
+      },
+      "delete_scene": {
+        "title": "Delete Scene",
+        "description": "Select a scene to delete.",
+        "data": {
+          "scene_id": "Scene"
+        }
+      },
+      "delete_confirm": {
+        "title": "Confirm Delete",
+        "description": "Are you sure you want to delete scene \"{scene_name}\"?",
+        "data": {}
+      }
+    },
+    "error": {
+      "invalid_image": "Could not process the uploaded image. Please try a different JPG or PNG file."
+    },
+    "abort": {
+      "no_scenes": "No scenes configured yet. Add a scene first.",
+      "scene_deleted": "Scene deleted successfully.",
+      "scene_added": "Scene added successfully.",
+      "scene_updated": "Scene updated successfully."
+    }
+  }
+}

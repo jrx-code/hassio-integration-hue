@@ -1,0 +1,245 @@
+blueprint:
+  name: "Hue Dynamic Effect"
+  description: >
+    Apply a Philips Hue firmware effect (sparkle, cosmos, fire, etc.) to lights
+    in an area or a specific set of lights. Optionally set a base color and brightness
+    before activating the effect.
+  domain: automation
+  author: JI ENGINEERING
+  input:
+    target_mode:
+      name: Target mode
+      description: Choose whether to target an area or specific lights.
+      default: area
+      selector:
+        select:
+          options:
+            - label: "Area (all lights)"
+              value: area
+            - label: "Specific lights"
+              value: lights
+
+    target_area:
+      name: Target area
+      description: Area containing the lights (used when target mode is "area").
+      default: {}
+      selector:
+        area: {}
+
+    target_lights:
+      name: Target lights
+      description: >
+        Specific lights to target (used when target mode is "lights").
+        Only lights with effect support will respond.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+              supported_features:
+                - light.LightEntityFeature.EFFECT
+
+    effect:
+      name: Effect
+      description: >
+        Firmware effect to activate. Not all lights support all effects.
+        Most common: candle (100%), sparkle (100%), glisten (100%).
+        Full set on newer models: fire, prism, opal, underwater, cosmos, sunbeam, enchant.
+      default: sparkle
+      selector:
+        select:
+          options:
+            - label: "Candle — gentle flicker"
+              value: candle
+            - label: "Fire — warm flame"
+              value: fire
+            - label: "Prism — rainbow refraction"
+              value: prism
+            - label: "Sparkle — twinkling stars"
+              value: sparkle
+            - label: "Opal — shifting iridescence"
+              value: opal
+            - label: "Glisten — soft shimmer"
+              value: glisten
+            - label: "Underwater — ocean waves"
+              value: underwater
+            - label: "Cosmos — deep space"
+              value: cosmos
+            - label: "Sunbeam — warm rays"
+              value: sunbeam
+            - label: "Enchant — magical glow"
+              value: enchant
+
+    set_color:
+      name: Set base color first
+      description: >
+        Enable to set a base color before activating the effect.
+        The effect will use this color as its seed/tint.
+      default: false
+      selector:
+        boolean: {}
+
+    base_color:
+      name: Base color
+      description: >
+        Base color (hue 0-360, saturation 0-100) applied before the effect.
+        The effect algorithm will animate around this color.
+      default: [30, 80]
+      selector:
+        color_rgb: {}
+
+    brightness:
+      name: Brightness
+      description: "Brightness level (0-100%). Leave at 0 to keep current brightness."
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+
+    trigger_entity:
+      name: Trigger entity (optional)
+      description: >
+        Entity that triggers the automation (e.g., input_boolean, binary_sensor, sun.sun).
+        Leave empty to trigger manually only.
+      default: []
+      selector:
+        entity:
+          multiple: false
+
+    trigger_to_state:
+      name: Trigger state
+      description: "State value that triggers the automation (e.g., 'on', 'below_horizon')."
+      default: "on"
+      selector:
+        text: {}
+
+    stop_on_off:
+      name: Stop effect when trigger turns off
+      description: >
+        When the trigger entity returns to its opposite state, turn off the effect
+        (set effect to 'off' on all target lights).
+      default: true
+      selector:
+        boolean: {}
+
+trigger:
+  - platform: state
+    entity_id: !input trigger_entity
+    to: !input trigger_to_state
+    id: "start"
+  - platform: state
+    entity_id: !input trigger_entity
+    from: !input trigger_to_state
+    id: "stop"
+
+condition: []
+
+action:
+  - choose:
+      # --- START: activate effect ---
+      - conditions:
+          - condition: trigger
+            id: "start"
+        sequence:
+          # Step 1: Optionally set base color
+          - if:
+              - condition: template
+                value_template: "{{ iif(set_color, true, false) }}"
+            then:
+              - choose:
+                  # Area mode + color
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ target_mode == 'area' }}"
+                    sequence:
+                      - action: light.turn_on
+                        target:
+                          area_id: !input target_area
+                        data:
+                          rgb_color: !input base_color
+                          brightness_pct: >
+                            {{ brightness if brightness > 0 else none }}
+                  # Lights mode + color
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ target_mode == 'lights' }}"
+                    sequence:
+                      - action: light.turn_on
+                        target:
+                          entity_id: !input target_lights
+                        data:
+                          rgb_color: !input base_color
+                          brightness_pct: >
+                            {{ brightness if brightness > 0 else none }}
+              - delay:
+                  milliseconds: 500
+
+          # Step 2: Activate effect
+          - choose:
+              # Area mode
+              - conditions:
+                  - condition: template
+                    value_template: "{{ target_mode == 'area' }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      area_id: !input target_area
+                    data:
+                      effect: !input effect
+                      brightness_pct: >
+                        {% if not set_color and brightness > 0 %}
+                          {{ brightness }}
+                        {% endif %}
+              # Lights mode
+              - conditions:
+                  - condition: template
+                    value_template: "{{ target_mode == 'lights' }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: !input target_lights
+                    data:
+                      effect: !input effect
+                      brightness_pct: >
+                        {% if not set_color and brightness > 0 %}
+                          {{ brightness }}
+                        {% endif %}
+
+      # --- STOP: deactivate effect ---
+      - conditions:
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: "stop"
+              - condition: template
+                value_template: "{{ stop_on_off }}"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ target_mode == 'area' }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      area_id: !input target_area
+                    data:
+                      effect: "off"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ target_mode == 'lights' }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: !input target_lights
+                    data:
+                      effect: "off"
+
+variables:
+  target_mode: !input target_mode
+  set_color: !input set_color
+  brightness: !input brightness
+  stop_on_off: !input stop_on_off
